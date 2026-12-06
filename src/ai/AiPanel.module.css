@@ -1,0 +1,29 @@
+.panel { color: #26231f; font-size: 16px; line-height: 1.55; }
+.panel h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; }
+.panel h3 { font-size: 18px; margin: 0 0 12px; }
+.panel h4 { font-size: 23px; line-height: 1.3; margin: 12px 0; }
+.panel p { margin: 8px 0 16px; }
+.fields { display: grid; gap: 8px; margin: 24px 0; padding: 0; min-width: 0; border: 0; }
+.fields > label { font-weight: 600; margin-top: 8px; }
+.panel input:not([type='checkbox']), .panel select { width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px; color: #26231f; background: #fffdf8; border: 1px solid #6e665d; border-radius: 4px; font: inherit; }
+.panel input:focus-visible, .panel select:focus-visible, .panel button:focus-visible, .panel summary:focus-visible, .panel pre:focus-visible { outline: 3px solid #304f68; outline-offset: 3px; }
+.panel .help { color: #6e665d; font-size: 14px; line-height: 1.6; margin: 0 0 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.panel button { min-height: 44px; padding: 10px 16px; border: 1px solid #6e665d; border-radius: 4px; color: #26231f; background: #f5f0e7; font: inherit; cursor: pointer; }
+.panel .primary { background: #2f5d50; color: #fffdf8; border-color: #2f5d50; }
+.panel button:disabled { opacity: .58; cursor: not-allowed; }
+.titles { border: 1px solid #beb4a5; margin: 8px 0; padding: 16px; min-width: 0; }
+.titles legend { font-weight: 600; padding: 0 6px; }
+.check { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; overflow-wrap: anywhere; }
+.check input { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 3px; accent-color: #2f5d50; }
+.review { margin: 24px 0; padding-top: 20px; border-top: 1px solid #beb4a5; }
+.destination { font-weight: 600; overflow-wrap: anywhere; }
+.panel pre { max-height: 260px; padding: 16px; font-size: 12px; line-height: 1.6; background: #e6d8c4; border-radius: 4px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.panel summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+.status { border-left: 3px solid #2f5d50; padding-left: 12px; }
+.error { border-left: 3px solid #9a3e2e; padding: 12px; background: #f0ddd3; }
+.result { margin-top: 24px; padding: 20px; border: 1px solid #2f5d50; background: #e2ebe4; }
+.result dl { margin: 16px 0; }
+.result dt { font-size: 14px; font-weight: 600; margin-top: 12px; }
+.result dd { margin: 4px 0 0; }
+@media (max-width: 420px) { .actions { flex-direction: column; } .actions button { width: 100%; } .result { padding: 16px; } }
