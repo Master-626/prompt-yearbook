@@ -3,7 +3,7 @@ import { Blob as NodeBlob } from 'node:buffer';
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toCanvas } from 'html-to-image';
-import { archiveFilename, cardFilename, downloadBlob, exportCard, exportYearbook } from '../../src/export';
+import { archiveFilename, cardFilename, downloadBlob, exportCard, exportHourlyCsv, exportYearbook } from '../../src/export';
 import { rangeContainsCodePoint } from '../../src/export/fonts';
 
 vi.mock('html-to-image', () => ({ toCanvas: vi.fn() }));
@@ -28,6 +28,19 @@ beforeEach(() => {
   });
 });
 afterEach(() => { document.body.replaceChildren(); vi.clearAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+describe('hourly CSV export', () => {
+  it('writes numeric hours in order, including zero counts, and labels demo files', async () => {
+    const hourCounts = Array<number>(24).fill(0);
+    hourCounts[0] = 1234;
+    hourCounts[23] = 2;
+    const { blob, filename } = exportHourlyCsv({ hourCounts, period: 'all', isDemo: true });
+    expect(filename).toBe('prompt-yearbook-all-hourly-demo.csv');
+    expect(blob.type).toBe('text/csv;charset=utf-8');
+    expect(await blob.text()).toBe(['hour,prompts', '0,1234', ...Array.from({ length: 22 }, (_, i) => `${i + 1},0`), '23,2', ''].join('\r\n'));
+    expect(exportHourlyCsv({ hourCounts, period: '2026', isDemo: false }).filename).toBe('prompt-yearbook-2026-hourly.csv');
+  });
+});
 
 describe('image export contract', () => {
   it('requests exact story dimensions and releases the render canvas', async () => {

@@ -67,6 +67,14 @@ test('sample is local, deterministic, manually paced, and keyboard accessible', 
   await expect(page.locator('.summary-metrics')).toContainText('7 days');
   await page.getByTestId('period-picker').selectOption('2025');
   await expect(page.getByTestId('summary-total')).toHaveText('5');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download hourly counts (CSV)' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('prompt-yearbook-2025-hourly-demo.csv');
+  const [header, ...rows] = (await readDownload(download)).toString('utf8').trimEnd().split('\r\n');
+  expect(header).toBe('hour,prompts');
+  expect(rows).toEqual(Array.from({ length: 24 }, (_, hour) => `${hour},${hour === 9 ? 3 : [0, 13].includes(hour) ? 1 : 0}`));
   expect(external).toEqual([]);
   expect(errors).toEqual([]);
 });

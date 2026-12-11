@@ -42,6 +42,16 @@ describe('fixture-backed adapters', () => {
     expect(parsed.records[1]?.model).toBeNull();
   });
 
+  it('skips Claude messages whose sender is not a supported string', async () => {
+    const parsed = await parseFile(jsonFile([{ uuid: 'thread', chat_messages: [
+      { uuid: 'prompt', sender: 'human', text: 'code' },
+      { uuid: 'malformed', sender: ['human'], text: 'story', model: 'claude-sonnet-4' },
+      { uuid: 'reply', sender: 'assistant', text: 'reply' },
+    ] }]), options);
+    expect(parsed.records.map(record => record.role)).toEqual(['user', 'assistant']);
+    expect(parsed.report.skipped).toBe(1);
+  });
+
   it('Gemini counts prompt events conservatively and never samples activity titles', async () => {
     const parsed = await parseFile(jsonFile([
       { header:'Gemini Apps', title:'Prompted explain stars', time:'2026-01-01T04:59:00Z', titleUrl:'https://gemini.google.com/app/', safeHtmlItem:[{html:'response'}] },
@@ -70,6 +80,19 @@ describe('fixture-backed adapters', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(parseHtmlTime('February 30, 2026, 4:00 AM UTC')).toBeNull();
     expect(parseHtmlTime('Jan 1, 2026, 4:59 AM +02:00')).toBe(Date.parse('2026-01-01T02:59:00Z'));
+  });
+
+  it('uses the Gemini prompt date even when response text contains a time element', async () => {
+    const html = '<div class="outer-cell"><div class="header-cell">Gemini Apps</div><div>Prompted code<br>Jan 1, 2026, 4:59 AM UTC<br><time datetime="2025-12-31T23:00:00Z">Earlier event</time></div></div>';
+    const parsed = await parseFile(new File([html], 'MyActivity.html'), options);
+    expect(parsed.records[0]?.at).toBe(Date.parse('2026-01-01T04:59:00Z'));
+  });
+
+  it('accepts a Gemini prompt timestamp from a datetime attribute', async () => {
+    const html = '<div class="outer-cell"><div class="header-cell">Gemini Apps</div><div>Prompted code<br><time datetime="2026-01-02T00:30:00+01:00">Activity date</time><br>response text</div></div>';
+    const parsed = await parseFile(new File([html], 'MyActivity.html'), options);
+    expect(parsed.records[0]?.at).toBe(Date.parse('2026-01-01T23:30:00Z'));
+    expect(parsed.records[0]?.terms).toEqual(['code']);
   });
 
   it('accepts numbered conversation members while ignoring assets and profiles', async () => {
