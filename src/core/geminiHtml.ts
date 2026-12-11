@@ -28,17 +28,23 @@ export function parseGeminiHtml(html: string): { activities: HtmlActivity[]; ski
   const activities: HtmlActivity[] = []; let skipped = 0; let depth = 0;
   let sawGeminiHeader = false;
   let recordDepth = -1; let headerDepth = -1; let suppressedDepth = -1;
-  let header = ''; let lines: string[] = []; let line = ''; let time: number | null = null; let url: string | null = null;
-  const flush = (): void => { if (line.trim()) lines.push(line.trim()); line = ''; };
+  let header = ''; let lines: { text: string; time: number | null }[] = [];
+  let line = ''; let lineTime: number | null = null; let url: string | null = null;
+  const flush = (): void => {
+    const text = line.trim();
+    if (text || lineTime !== null) lines.push({ text, time: lineTime });
+    line = ''; lineTime = null;
+  };
   const finish = (): void => {
     flush();
-    const promptIndex = lines.findIndex(value => value.startsWith('Prompted '));
+    const promptIndex = lines.findIndex(({ text }) => text.startsWith('Prompted '));
     const supportedHeader = /^(?:Gemini(?: Apps)?|Bard)$/i.test(header.trim());
     if (supportedHeader) sawGeminiHeader = true;
     if (!supportedHeader || promptIndex < 0) { skipped += 1; return; }
-    const dateIndex = lines.findIndex((value, index) => index > promptIndex && (parseHtmlTime(value) !== null || /^(?:[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2}T)/.test(value)));
-    if (time === null && dateIndex >= 0) time = parseHtmlTime(lines[dateIndex] ?? '');
-    const prompt = dateIndex > promptIndex ? lines.slice(promptIndex, dateIndex).join('\n') : lines[promptIndex] ?? '';
+    const dateIndex = lines.findIndex(({ text, time }, index) => index > promptIndex && (time !== null || parseHtmlTime(text) !== null || /^(?:[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2}T)/.test(text)));
+    const date = lines[dateIndex];
+    const time = date ? date.time ?? parseHtmlTime(date.text) : lines.slice(0, promptIndex).find(line => line.time !== null)?.time ?? null;
+    const prompt = dateIndex > promptIndex ? lines.slice(promptIndex, dateIndex).map(line => line.text).join('\n') : lines[promptIndex]?.text ?? '';
     activities.push({ header: header.trim(), title: prompt, time, titleUrl: url });
   };
   const parser = new Parser({
@@ -47,12 +53,12 @@ export function parseGeminiHtml(html: string): { activities: HtmlActivity[]; ski
       if (name === 'script' || name === 'style') { suppressedDepth = depth; return; }
       const classes = (attributes['class'] ?? '').split(/\s+/);
       if (recordDepth < 0 && classes.includes('outer-cell')) {
-        recordDepth = depth; headerDepth = -1; header = ''; lines = []; line = ''; time = null; url = null;
+        recordDepth = depth; headerDepth = -1; header = ''; lines = []; line = ''; lineTime = null; url = null;
       }
       if (recordDepth < 0 || suppressedDepth >= 0) return;
       if (classes.includes('header-cell')) headerDepth = depth;
       if (name === 'br' || name === 'p' || name === 'div') flush();
-      if (name === 'time' && attributes['datetime']) time = isoInstant(attributes['datetime']);
+      if (name === 'time' && headerDepth < 0 && attributes['datetime']) { flush(); lineTime = isoInstant(attributes['datetime']); }
       if (name === 'a' && !url && attributes['href']?.startsWith('https://gemini.google.com/app/')) url = attributes['href'];
     },
     ontext(text) {

@@ -2,9 +2,17 @@
 
 **A year of questions, bound together.**
 
-A free, open-source, static web app that turns your own AI chat exports into eight animated, editorial yearbook cards. Import ChatGPT, Claude, and supported Gemini activity exports together, or choose **Try sample** to explore a small, obviously fictional dataset. Download a single 1080 × 1920 PNG or the complete set in one ZIP.
+A free, open-source web app that turns AI chat exports into eight shareable yearbook cards. It supports ChatGPT and Claude conversation exports and selected Gemini activity formats.
 
 The basic yearbook works without an account, backend, subscription, or API key. Parsing and statistics run in Web Workers on your device. The interface supports English, 简体中文, 繁體中文, 日本語, and Español.
+
+## Make a yearbook
+
+1. Choose **Try sample** to explore a fictional report, or [get your export](#how-to-get-your-export) and import the relevant ZIP, JSON, or Gemini HTML files.
+2. Open your yearbook and choose the year. Open **Settings** to change the timezone or filter providers. Choose **All years** to include undated prompts.
+3. Browse the cards or select **Read as text** for exact counts and coverage details. Download a single card as a 1080 × 1920 PNG or all eight cards as a ZIP.
+
+For a spreadsheet, choose **Download hourly counts (CSV)** in the text summary's **By the clock** section. The CSV contains 24 rows (hours 0–23, including zero counts) for the selected period, timezone, and providers. Only dated prompts count. The button appears when the report has usable timestamps. The file contains aggregate counts and is generated locally.
 
 ## Run locally
 
@@ -15,10 +23,11 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite, including `/prompt-yearbook/`. For the production build:
+Open the local URL printed by Vite, including `/prompt-yearbook/`. To check and preview the production build:
 
 ```sh
 npm run lint
+npm run typecheck
 npm test
 npm run build
 npm run preview
@@ -37,8 +46,6 @@ The committed `package-lock.json` is the reproducible install source. Direct dep
 - Locally generated PNG downloads and one ZIP containing the complete card set.
 - Keyboard navigation, manual playback by default, reduced motion, and a readable text summary.
 - Self-hosted fonts and no vendor logos, trackers, external font CDN, or runtime CDN scripts.
-
-The visual language is warm paper, dark ink, typography, fine rules, and library slips. No vendor branding is used as the product's identity.
 
 ## Privacy: what stays local
 
@@ -146,11 +153,12 @@ The production build includes a restrictive script/content policy. The local Vit
 
 ```sh
 npm run lint
+npm run typecheck
 npm test
 npm run build
 ```
 
-CI runs exactly `npm ci`, lint, unit tests, and build. Tests cover parser recognition, branch handling, archive safety, local statistics, the sample's exact totals, language-key parity, and AI payload/response boundaries. Provider requests are mocked: tests never consume your API credit.
+CI runs `npm ci` followed by lint, type checking, unit tests, and build. Vitest covers import formats, archive handling, local statistics, export formats, language-key parity, and AI payload and response boundaries. Tests mock provider requests.
 
 Browser checks can be run separately after building:
 
@@ -180,10 +188,10 @@ Code is licensed under the [MIT License](LICENSE), copyright **Prompt Yearbook c
 
 ## 中文简介
 
-Prompt Yearbook 是一个免费开源、无需后端的 AI 聊天年鉴工具。导入 ChatGPT、Claude 或支持的 Gemini 活动导出文件，即可在本地生成 8 张竖版年鉴卡片，并下载单张 PNG 或整套 ZIP。也可以点击 **体验示例** 查看完全虚构的数据。
+Prompt Yearbook 是一款免费开源的 AI 聊天年鉴工具。导入 ChatGPT、Claude 或受支持的 Gemini 活动导出文件，即可生成 8 张竖版卡片，下载单张 PNG 或整套 ZIP。也可点击 **看看示例** 查看虚构数据。
 
-聊天文件在浏览器 Web Worker 中解析和统计，不上传原始聊天内容。基础卡片不需要 API 密钥。可选的 AI 评语只在你确认后，向你选择的服务商发送预览中的汇总统计和主动勾选的简短标题，不发送完整消息或附件。密钥可保存到本机 localStorage，并可随时清除；浏览器存储并非加密保险箱，API 费用及服务商数据政策仍然适用。
+导入与统计在浏览器中完成，基础功能无需账号或 API 密钥。使用可选的 AI 评语时，只有在确认后才会向所选服务商发送预览中的汇总统计和主动勾选的简短标题。
 
-界面支持英文、简体中文、繁体中文、日文和西班牙文。Gemini 导出格式的语言支持与界面语言支持不同，无法识别的格式会明确提示。项目采用 MIT 许可，使用 AI 辅助开发，与 Anthropic、OpenAI、Google 均无隶属或背书关系。
+选择 **阅读文字版** 查看明细，并在 **时钟** 部分下载每小时提问数 CSV。统计按所选年份、来源和时区汇总，只计入有时间戳的提问。
 
-本地运行：安装 Node.js 22+，执行 `npm ci` 和 `npm run dev`。提交前执行 `npm run lint`、`npm test`、`npm run build`。
+本地运行需要 Node.js 22+。安装依赖后运行 `npm run dev`，详见[本地运行步骤](#run-locally)。

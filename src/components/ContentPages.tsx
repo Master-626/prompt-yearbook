@@ -3,6 +3,7 @@ import { dateRange, formatDate, number, quantity, t, type MessageKey } from '../
 import { hourRange, percent, providerNames, signatureEvidence, visibleThemes } from '../cards/presentation';
 import { diagnosticCopy, errorCopy } from './diagnostics';
 import { Icon } from './Icon';
+import { downloadBlob, exportHourlyCsv } from '../export';
 
 export function Coverage({ summary: s, locale }: { summary: YearSummary; locale: Locale }) {
   const skipped = s.sources.reduce((sum, source) => sum + source.skipped, 0);
@@ -30,9 +31,13 @@ export function SourceList({ sources, failures, locale, onRemove }: { sources: S
   </div>;
 }
 
-export function SummaryPage({ summary: s, locale, aiNote }: { summary: YearSummary; locale: Locale; aiNote: AiNote | null }) {
+export function SummaryPage({ summary: s, locale, aiNote, summaryCurrent }: { summary: YearSummary; locale: Locale; aiNote: AiNote | null; summaryCurrent: boolean }) {
   const [evidence1, evidence2] = signatureEvidence(s, locale);
   const note = aiNote?.summaryRevision === s.revision && aiNote.locale === locale ? aiNote : null;
+  const downloadHours = () => {
+    const { blob, filename } = exportHourlyCsv(s);
+    downloadBlob(blob, filename);
+  };
   const metrics: [string, string][] = [
     [t(locale, 'userMessages'), number(locale, s.userMessages)], [t(locale, 'knownConversations'), s.conversationCoverage === 'unavailable' ? t(locale, 'unavailable') : number(locale, s.knownConversations)],
     [t(locale, 'datedPrompts'), number(locale, s.datedUserMessages)], [t(locale, 'activeDays'), s.timeCoverage === 'unavailable' ? t(locale, 'unavailable') : number(locale, s.activeDays)],
@@ -46,7 +51,11 @@ export function SummaryPage({ summary: s, locale, aiNote }: { summary: YearSumma
     <p>{s.period === 'all' ? t(locale, 'allYears') : s.period} · {s.timeZone}{s.firstDate && s.lastDate ? ` · ${dateRange(locale, s.firstDate, s.lastDate, true)}` : ''}</p>
     <dl className="summary-metrics">{metrics.map(([label, value], index) => <div key={label}><dt>{label}</dt><dd data-testid={index === 0 ? 'summary-total' : undefined}>{value}</dd></div>)}</dl>
     <Coverage summary={s} locale={locale} />
-    <section><h2>{t(locale, 'cardClock')}</h2>{s.peakHour !== null ? <><p><strong>{hourRange(s.peakHour)}</strong></p><div className="text-hour-grid">{s.hourCounts.map((count, hour) => <span key={hour}><small>{String(hour).padStart(2, '0')}:00</small><strong>{number(locale, count)}</strong></span>)}</div></> : <p>{t(locale, 'timeMissing')}</p>}{note && <p className="editorial-comment">{note.comments.rhythm} <small>({t(locale, 'aiComment')})</small></p>}</section>
+    <section><h2>{t(locale, 'cardClock')}</h2>{s.peakHour !== null ? <>
+      <p><strong>{hourRange(s.peakHour)}</strong></p>
+      <div className="text-hour-grid">{s.hourCounts.map((count, hour) => <span key={hour}><small>{String(hour).padStart(2, '0')}:00</small><strong>{number(locale, count)}</strong></span>)}</div>
+      <button className="button secondary" type="button" onClick={downloadHours} disabled={!summaryCurrent}>{t(locale, 'downloadHourlyCsv')}</button>
+    </> : <p>{t(locale, 'timeMissing')}</p>}{note && <p className="editorial-comment">{note.comments.rhythm} <small>({t(locale, 'aiComment')})</small></p>}</section>
     <section><h2>{t(locale, 'cardThemes')}</h2><ul className="ruled-list">{visibleThemes(s).map(theme => <li key={theme.id}><span>{theme.id === 'other' ? t(locale, 'otherTheme') : t(locale, `theme_${theme.id}`)}</span><strong>{number(locale, theme.count)}</strong></li>)}</ul><p className="fine-print">{t(locale, 'themesApprox')} {t(locale, 'readableCoverage', { count: number(locale, s.readableUserMessages) })}</p>{note && <p>{note.comments.themes} <small>({t(locale, 'aiComment')})</small></p>}</section>
     <section><h2>{t(locale, 'cardTools')}</h2><ul className="ruled-list">{s.providers.filter(provider => provider.userMessages > 0).map(provider => <li key={provider.provider}><span>{providerNames[provider.provider]}</span><strong>{quantity(locale, 'prompts', provider.userMessages)} · {percent(locale, provider.userMessages / s.userMessages)}</strong></li>)}</ul>
       <h3>{t(locale, 'modelCoverage')}</h3><p>{s.labeledAssistantMessages ? t(locale, 'modelsLabeled', { labeled: number(locale, s.labeledAssistantMessages), total: number(locale, s.observedAssistantMessages) }) : t(locale, 'modelsMissing')}</p>
