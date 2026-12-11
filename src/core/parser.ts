@@ -75,7 +75,7 @@ async function claude(array: unknown[], acc: Accumulator, salt: string): Promise
     const revision = isoInstant(raw['updated_at']);
     await title(acc, 'claude', conversationId, raw['name'], salt);
     for (const item of raw['chat_messages']) {
-      if (!isObject(item) || !['human','assistant'].includes(String(item['sender']))) { acc.skipped += 1; continue; }
+      if (!isObject(item) || (item['sender'] !== 'human' && item['sender'] !== 'assistant')) { acc.skipped += 1; continue; }
       const blocks = Array.isArray(item['content']) ? item['content'].filter(isObject).filter(block => block['type'] === 'text' && typeof block['text'] === 'string') : [];
       const text = blocks.length > 0 ? blocks.map(block => String(block['text'])).join('\n') : typeof item['text'] === 'string' ? item['text'] : '';
       const attachment = (Array.isArray(item['attachments']) && item['attachments'].length > 0) || (Array.isArray(item['files']) && item['files'].length > 0);
