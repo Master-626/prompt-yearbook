@@ -69,6 +69,21 @@ describe('aggregate invariants and privacy', () => {
     expect(report.longestStreak).toEqual({days:3,start:'2026-03-07',end:'2026-03-09'});
   });
 
+  it('buckets only dated prompts from selected providers in reporting time', async () => {
+    const store = new AnalysisStore();
+    const utc = Date.parse('2026-01-01T02:00:00Z');
+    store.addSource(source('chatgpt', [await record('code', utc), await record('story', null, 'undated')]));
+    const claude = await normalizeMessage({ provider: 'claude', conversationId: 'thread', messageId: 'prompt', role: 'user', at: utc, text: 'story' }, salt);
+    const other = source('claude', [claude]);
+    other.report.provider = 'claude';
+    store.addSource(other);
+
+    const report = store.summarize({ period: '2025', timeZone: 'America/New_York', providers: ['chatgpt'] });
+    expect(report.hourCounts).toEqual(Array.from({ length: 24 }, (_, hour) => hour === 21 ? 1 : 0));
+    expect(report.peakHour).toBe(21);
+    expect(report.undatedExcluded).toBe(1);
+  });
+
   it('rejects genuine titles equal to full message bodies', async () => {
     const data = source('one',[await record('Build a paper bird',Date.parse('2026-01-01T00:00:00Z'))]);
     const title = await normalizeTitle('chatgpt','thread','Build a paper bird',salt);
