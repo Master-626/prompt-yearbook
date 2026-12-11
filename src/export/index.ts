@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { toCanvas } from 'html-to-image';
-import type { Locale, Period } from '../types';
+import type { Locale, Period, YearSummary } from '../types';
 import { embedUsedFonts } from './fonts';
 
 export const CARD_WIDTH = 360;
@@ -23,6 +23,14 @@ export function cardFilename(index: number): string {
 export function archiveFilename(period: Period, locale: Locale, isDemo = false): string {
   if (!/^(?:\d{4}|all)$/u.test(period) || !['en', 'zh-Hans', 'zh-Hant', 'ja', 'es'].includes(locale)) throw new ExportError('render');
   return `prompt-yearbook-${period}-${locale}${isDemo ? '-demo' : ''}.zip`;
+}
+
+export function exportHourlyCsv(summary: Pick<YearSummary, 'hourCounts' | 'period' | 'isDemo'>): { blob: Blob; filename: string } {
+  const rows = ['hour,prompts', ...summary.hourCounts.map((count, hour) => `${hour},${count}`)];
+  return {
+    blob: new Blob([rows.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }),
+    filename: `prompt-yearbook-${summary.period}-hourly${summary.isDemo ? '-demo' : ''}.csv`,
+  };
 }
 
 function assertNotAborted(signal?: AbortSignal): void { if (signal?.aborted) throw new ExportError('aborted'); }
